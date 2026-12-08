@@ -1,0 +1,28 @@
+name: Build Daemon
+
+on:
+  workflow_dispatch:
+    inputs: &inputs
+      repository:
+        description: Application repository (owner/name)
+        type: string
+      ref:
+        description: Application branch, tag, or commit
+        type: string
+      upgrade-key:
+        description: Public pear:// upgrade link to embed in the app
+        type: string
+  workflow_call:
+    inputs: *inputs
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-standalone.yml
+    with:
+      template: daemon
+      repository: ${{ inputs.repository || format('{0}/hello-pear-daemon', vars.PEAR_SOURCE_OWNER || 'holepunchto') }}
+      ref: ${{ inputs.ref || vars.PEAR_SOURCE_REF || 'main' }}
+      upgrade-key: ${{ inputs.upgrade-key || vars.PEAR_DAEMON_UPGRADE_KEY }}

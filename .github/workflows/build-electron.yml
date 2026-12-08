@@ -1,0 +1,95 @@
+name: Build Electron
+
+on:
+  workflow_dispatch:
+    inputs: &inputs
+      repository:
+        description: Application repository (owner/name)
+        type: string
+      ref:
+        description: Application branch, tag, or commit
+        type: string
+      upgrade-key:
+        description: Public pear:// upgrade link to embed in the app
+        type: string
+  workflow_call:
+    inputs: *inputs
+    secrets:
+      PEAR_ELECTRON_SOURCE_SSH_KEY:
+        description: Read-only deploy key for the configured hello-pear-electron source
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    uses: ./.github/workflows/resolve-source.yml
+    with:
+      repository: ${{ inputs.repository || format('{0}/hello-pear-electron', vars.PEAR_SOURCE_OWNER || 'holepunchto') }}
+      ref: ${{ inputs.ref || vars.PEAR_SOURCE_REF || 'main' }}
+      upgrade-key: ${{ inputs.upgrade-key || vars.PEAR_ELECTRON_UPGRADE_KEY }}
+      archive: true
+    secrets:
+      SOURCE_SSH_KEY: >-
+        ${{ (!inputs.repository || inputs.repository == format('{0}/hello-pear-electron', vars.PEAR_SOURCE_OWNER || 'holepunchto'))
+            && secrets.PEAR_ELECTRON_SOURCE_SSH_KEY || '' }}
+
+  build:
+    name: Electron / ${{ matrix.target }}
+    needs: source
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+          - target: darwin-arm64
+            runner: macos-latest
+          - target: darwin-x64
+            runner: macos-26-intel
+          - target: win32-x64
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Extract app source
+        shell: bash
+        run: tar -xf - < "$RUNNER_TEMP/source.tar"
+      - uses: holepunchto/actions/node-base-extended@v1
+        with:
+          version: 24
+          clean-install: true
+          allow-git: root
+      - name: Install Electron and native packaging tools
+        run: npm run ${{ runner.os == 'macOS' && 'postinstall:mac' || 'postinstall:all' }}
+      - name: Build app
+        uses: holepunchto/actions/make-pear-app@v1
+        with:
+          script: ${{ runner.os == 'Windows' && 'package' || 'make' }}
+          channel: manifest
+          upgrade_key: ${{ needs.source.outputs.upgrade-key }}
+          signed: false
+          linux_appimage: '*.AppImage'
+          linux_appimage_artifact_name: electron-${{ matrix.target }}-appimage
+          linux_snap: '*.snap'
+          linux_snap_artifact_name: electron-${{ matrix.target }}-snap
+          linux_flatpak: '*_flatpak.tar.gz'
+          linux_flatpak_artifact_name: electron-${{ matrix.target }}-flatpak
+          macos_dmg: '*.dmg'
+          macos_dmg_artifact_name: electron-${{ matrix.target }}-dmg
+      - name: Upload portable Windows app
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: electron-win32-x64
+          path: out/*-win32-x64/
+          include-hidden-files: true
+          if-no-files-found: error

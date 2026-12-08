@@ -1,0 +1,81 @@
+name: Resolve app source
+
+on:
+  workflow_call:
+    inputs:
+      repository:
+        type: string
+        required: true
+      ref:
+        type: string
+        required: true
+      upgrade-key:
+        type: string
+      archive:
+        description: Share the checked-out source with build jobs
+        type: boolean
+        default: false
+    secrets:
+      SOURCE_SSH_KEY:
+        description: Read-only deploy key for the source repository
+    outputs:
+      repository:
+        value: ${{ jobs.resolve.outputs.repository }}
+      ref:
+        value: ${{ jobs.resolve.outputs.ref }}
+      commit:
+        value: ${{ jobs.resolve.outputs.commit }}
+      upgrade-key:
+        value: ${{ jobs.resolve.outputs.upgrade-key }}
+      artifact-id:
+        value: ${{ jobs.resolve.outputs.artifact-id }}
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      repository: ${{ inputs.repository }}
+      ref: ${{ inputs.ref }}
+      commit: ${{ steps.checkout.outputs.commit }}
+      upgrade-key: ${{ steps.upgrade.outputs.link }}
+      artifact-id: ${{ steps.archive.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_SSH_KEY }}
+          persist-credentials: false
+
+      - name: Resolve update link
+        id: upgrade
+        env:
+          UPGRADE_KEY: ${{ inputs.upgrade-key }}
+        run: |
+          link=$UPGRADE_KEY
+          if [[ -z "$link" ]]; then
+            link=$(jq -r '.upgrade | if type == "object" then .dev else . end // empty' package.json)
+          fi
+          key='([0-9a-fA-F]{64}|[ybndrfg8ejkmcpqxot1uwisza345h769]{51}[yo])'
+          if [[ ! "$link" =~ ^pear://([0-9]+\.[0-9]+\.)?$key/?$ ]]; then
+            echo '::error::Set a Pear drive link in package.json (upgrade or upgrade.dev), or supply the public link from pear touch as the upgrade-key input.'
+            exit 1
+          fi
+          echo "link=$link" >> "$GITHUB_OUTPUT"
+
+      - name: Archive source checkout
+        if: inputs.archive
+        run: tar -cf "$RUNNER_TEMP/source.tar" .
+      - name: Share source checkout
+        if: inputs.archive
+        id: archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-${{ steps.checkout.outputs.commit }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/source.tar
+          if-no-files-found: error

@@ -1,0 +1,166 @@
+name: Build React Native
+
+on:
+  workflow_dispatch:
+    inputs: &source-inputs
+      repository:
+        description: React Native app repository (owner/name)
+        type: string
+      ref:
+        description: Source branch, tag, or commit
+        type: string
+      upgrade-key:
+        description: Public pear:// upgrade link to embed in the app
+        type: string
+      native:
+        description: Also build unsigned iOS and Android device releases
+        type: boolean
+        default: false
+  workflow_call:
+    inputs: *source-inputs
+    secrets:
+      PEAR_REACT_NATIVE_SOURCE_SSH_KEY:
+        description: Read-only deploy key for the configured hello-pear-react-native source
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    uses: ./.github/workflows/resolve-source.yml
+    with:
+      repository: ${{ inputs.repository || format('{0}/hello-pear-react-native', vars.PEAR_SOURCE_OWNER || 'holepunchto') }}
+      ref: ${{ inputs.ref || vars.PEAR_SOURCE_REF || 'main' }}
+      upgrade-key: ${{ inputs.upgrade-key || vars.PEAR_REACT_NATIVE_UPGRADE_KEY }}
+      archive: true
+    secrets:
+      SOURCE_SSH_KEY: >-
+        ${{ (!inputs.repository || inputs.repository == format('{0}/hello-pear-react-native', vars.PEAR_SOURCE_OWNER || 'holepunchto'))
+            && secrets.PEAR_REACT_NATIVE_SOURCE_SSH_KEY || '' }}
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: source
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.native && '["updates","ios","android"]' || '["updates"]') }}
+    runs-on: ${{ matrix.target == 'ios' && 'macos-26' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - name: Extract app source
+        run: tar -xf "$RUNNER_TEMP/source.tar"
+      - name: Install dependencies
+        uses: holepunchto/actions/node-base-extended@v1
+        with:
+          version: 24
+          clean-install: true
+      - name: Configure update link
+        env:
+          UPGRADE_KEY: ${{ needs.source.outputs.upgrade-key }}
+        run: |
+          npm pkg set "upgrade=$UPGRADE_KEY"
+          npm run check:upgrade
+
+      - name: Create OTA output directories
+        if: matrix.target == 'updates'
+        run: |
+          product=$(jq -er '.productName // .name' package.json)
+          mkdir -p "out/ios/$product" "out/android/$product"
+      - name: Build mobile updates
+        if: matrix.target == 'updates'
+        uses: holepunchto/actions/run-npm-script@v1
+        env:
+          npm_config_ignore_scripts: 'true'
+        with:
+          script: update
+      - name: Package OTA bundles
+        if: matrix.target == 'updates'
+        env:
+          SOURCE_REPOSITORY: ${{ needs.source.outputs.repository }}
+          SOURCE_REF: ${{ needs.source.outputs.ref }}
+          SOURCE_COMMIT: ${{ needs.source.outputs.commit }}
+        run: |
+          tar -czf "$RUNNER_TEMP/mobile-stage.tar.gz" -C dist .
+          jq '{repository: env.SOURCE_REPOSITORY, ref: env.SOURCE_REF, commit: env.SOURCE_COMMIT,
+            buildRepository: env.GITHUB_REPOSITORY, runId: env.GITHUB_RUN_ID,
+            version, upgrade}' dist/package.json > "$RUNNER_TEMP/source.json"
+          jq '{name, productName, version, upgrade}' dist/package.json > "$RUNNER_TEMP/source-package.json"
+      - name: Upload OTA bundles
+        if: matrix.target == 'updates'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-stage
+          path: ${{ runner.temp }}/mobile-stage.tar.gz
+          if-no-files-found: error
+      - name: Upload source metadata
+        if: matrix.target == 'updates'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-source-metadata
+          path: |
+            ${{ runner.temp }}/source.json
+            ${{ runner.temp }}/source-package.json
+          if-no-files-found: error
+
+      - name: Set up Android Java
+        if: matrix.target == 'android'
+        uses: holepunchto/actions/setup-java@v1
+        with:
+          version: 17
+      - name: Prepare native project
+        if: matrix.target != 'updates'
+        env:
+          PLATFORM: ${{ matrix.target }}
+        run: |
+          npm run "link:$PLATFORM"
+          npm run bundle:bare
+          npm run prebuild -- --platform "$PLATFORM" --no-install
+      - name: Archive unsigned iOS app
+        if: matrix.target == 'ios'
+        working-directory: ios
+        run: |
+          pod install
+          workspaces=(*.xcworkspace)
+          workspace="${workspaces[0]}"
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Release.xcarchive" CODE_SIGNING_ALLOWED=NO archive
+          ditto -c -k --keepParent "$RUNNER_TEMP/Release.xcarchive" "$RUNNER_TEMP/Release.xcarchive.zip"
+      - name: Upload unsigned iOS archive
+        if: matrix.target == 'ios'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ios-unsigned
+          path: ${{ runner.temp }}/Release.xcarchive.zip
+          if-no-files-found: error
+      - name: Build unsigned Android packages
+        if: matrix.target == 'android'
+        working-directory: android
+        run: |
+          cat > "$RUNNER_TEMP/unsigned.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+              project.plugins.withId('com.android.application') {
+                  project.androidComponents.finalizeDsl { android ->
+                      android.buildTypes.getByName('release').signingConfig = null
+                  }
+              }
+          }
+          GRADLE
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/unsigned.gradle" \
+            -PreactNativeArchitectures=arm64-v8a :app:assembleRelease :app:bundleRelease
+          mkdir -p "$RUNNER_TEMP/packages"
+          cp app/build/outputs/apk/release/*-unsigned.apk app/build/outputs/bundle/release/*.aab "$RUNNER_TEMP/packages/"
+      - name: Upload unsigned Android packages
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android-unsigned
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
