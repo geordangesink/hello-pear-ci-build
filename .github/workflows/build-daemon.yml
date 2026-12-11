@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   build:
-    uses: ./.github/workflows/build-standalone.yml
+    uses: ./.github/workflows/build-headless.yml
     with:
       template: daemon
       repository: ${{ inputs.repository || format('{0}/hello-pear-daemon', vars.PEAR_SOURCE_OWNER || 'holepunchto') }}

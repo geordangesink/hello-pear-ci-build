@@ -1,4 +1,4 @@
-name: Build standalone
+name: Build headless apps
 
 on:
   workflow_call:
@@ -63,7 +63,7 @@ jobs:
         env:
           UPGRADE_KEY: ${{ needs.source.outputs.upgrade-key }}
         run: npm pkg set "upgrade=$UPGRADE_KEY"
-      - name: Build standalone
+      - name: Build headless app
         uses: holepunchto/actions/run-npm-script@v1
         with:
           script: make:${{ matrix.host }}
