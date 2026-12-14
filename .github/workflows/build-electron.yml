@@ -74,6 +74,8 @@ jobs:
         uses: holepunchto/actions/make-pear-app@v1
         with:
           script: ${{ runner.os == 'Windows' && 'package' || 'make' }}
+          # Snapcraft's LXD container cannot reach the runner's localhost proxy.
+          sfw: ${{ runner.os != 'Linux' }}
           channel: manifest
           upgrade_key: ${{ needs.source.outputs.upgrade-key }}
           signed: false
