@@ -60,7 +60,7 @@ on:
         required: false
       APPLE_API_ISSUER_ID:
         required: false
-      APPLE_API_PRIVATE_KEY_BASE64:
+      APPLE_API_PRIVATE_KEY:
         required: false
       GOOGLE_SERVICE_ACCOUNT_JSON:
         required: false
@@ -391,10 +391,10 @@ jobs:
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-          APPLE_API_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_API_PRIVATE_KEY_BASE64 }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          for key in APPLE_API_KEY_ID APPLE_API_ISSUER_ID APPLE_API_PRIVATE_KEY_BASE64; do
+          for key in APPLE_API_KEY_ID APPLE_API_ISSUER_ID APPLE_API_PRIVATE_KEY; do
             if [ -z "${!key:-}" ]; then
               echo "Missing secret: $key"
               exit 1
@@ -404,7 +404,7 @@ jobs:
           umask 077
           mkdir -p "$RUNNER_TEMP/appstore-connect/private_keys"
           cd "$RUNNER_TEMP/appstore-connect"
-          printf '%s' "$APPLE_API_PRIVATE_KEY_BASE64" | base64 --decode > "private_keys/AuthKey_${APPLE_API_KEY_ID}.p8"
+          printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "private_keys/AuthKey_${APPLE_API_KEY_ID}.p8"
           for operation in validate upload; do
             success=VERIFY
             if [[ "$operation" == upload ]]; then success=UPLOAD; fi
