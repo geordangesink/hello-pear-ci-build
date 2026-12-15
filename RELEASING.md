@@ -1,6 +1,6 @@
 # Mobile test tracks
 
-Run **Build React Native** in the builder or **Build** in the React Native app. Use the same repository and workflow for successive releases. Each workflow has its own build counter and artifacts.
+Run **Build Mobile** in the builder or **Build** in the React Native app. Use the same repository and workflow for successive releases. Each workflow has its own build counter and artifacts.
 
 | Selection                     | Result                                                                                                          |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |

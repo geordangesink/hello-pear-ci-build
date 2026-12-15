@@ -12,7 +12,7 @@ on:
         type: string
         default: main
       upgrade-key:
-        description: Public pear:// link (leave blank to use the configured link or package.json)
+        description: Public pear:// link (leave blank to use package.json)
         type: string
   workflow_call:
     inputs: *inputs
@@ -25,16 +25,22 @@ permissions:
 
 jobs:
   source:
-    uses: ./.github/workflows/resolve-source.yml
-    with:
-      repository: ${{ inputs.repository }}
-      ref: ${{ inputs.ref }}
-      upgrade-key: ${{ inputs.upgrade-key || vars.PEAR_ELECTRON_UPGRADE_KEY }}
-      archive: true
-    secrets:
-      SOURCE_SSH_KEY: >-
-        ${{ inputs.repository == format('{0}/hello-pear-electron', github.repository_owner)
-            && secrets.PEAR_ELECTRON_SOURCE_SSH_KEY || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      upgrade-key: ${{ steps.source.outputs.upgrade-key }}
+      artifact-id: ${{ steps.source.outputs.artifact-id }}
+    steps:
+      - uses: $/.github/actions/resolve-source
+        id: source
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.ref }}
+          upgrade-key: ${{ inputs.upgrade-key }}
+          archive: true
+          ssh-key: >-
+            ${{ inputs.repository == format('{0}/hello-pear-electron', github.repository_owner)
+                && secrets.PEAR_ELECTRON_SOURCE_SSH_KEY || '' }}
 
   build:
     name: Electron / ${{ matrix.target }}
