@@ -412,7 +412,7 @@ jobs:
               --apiKey "$APPLE_API_KEY_ID" --apiIssuer "$APPLE_API_ISSUER_ID" \
               2>&1 | tee "$operation.log"
             if grep -Eq '(^|[[:space:]])ERROR:' "$operation.log" || \
-              ! grep -Fxq "$success SUCCEEDED with no errors" "$operation.log"; then
+              ! grep -Eq "^$success SUCCEEDED with no errors(, [0-9]+ warnings?)?$" "$operation.log"; then
               echo "::error::App Store Connect $operation did not succeed. See altool output above."
               exit 1
             fi
