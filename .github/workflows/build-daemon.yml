@@ -6,11 +6,13 @@ on:
       repository:
         description: Application repository (owner/name)
         type: string
+        default: holepunchto/hello-pear-daemon
       ref:
         description: Application branch, tag, or commit
         type: string
+        default: main
       upgrade-key:
-        description: Public pear:// upgrade link to embed in the app
+        description: Public pear:// link (leave blank to use the configured link or package.json)
         type: string
   workflow_call:
     inputs: *inputs
@@ -23,6 +25,6 @@ jobs:
     uses: ./.github/workflows/build-headless.yml
     with:
       template: daemon
-      repository: ${{ inputs.repository || format('{0}/hello-pear-daemon', vars.PEAR_SOURCE_OWNER || 'holepunchto') }}
-      ref: ${{ inputs.ref || vars.PEAR_SOURCE_REF || 'main' }}
+      repository: ${{ inputs.repository }}
+      ref: ${{ inputs.ref }}
       upgrade-key: ${{ inputs.upgrade-key || vars.PEAR_DAEMON_UPGRADE_KEY }}

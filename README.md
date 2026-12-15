@@ -11,7 +11,7 @@ GitHub Actions builders for apps based on the Hello Pear templates. Each workflo
 
 ## Run a build
 
-Open **Actions**, select a builder, then choose **Run workflow**. Leave `repository` and `ref` blank to build the matching `holepunchto/hello-pear-*` app on `main`. To change those defaults for all four builders, set the Actions repository variables `PEAR_SOURCE_OWNER` and `PEAR_SOURCE_REF`. An explicit `repository` or `ref` overrides its default independently.
+Open **Actions**, select a builder, then choose **Run workflow**. The form prefills `repository` with the matching `holepunchto/hello-pear-*` app and `ref` with `main`. Edit either field to build a different source.
 
 Set `upgrade-key` to the public `pear://` drive link the app should use for updates. When that input is blank, the builder uses its Actions variable (`PEAR_BARE_UPGRADE_KEY`, `PEAR_DAEMON_UPGRADE_KEY`, `PEAR_ELECTRON_UPGRADE_KEY` or `PEAR_REACT_NATIVE_UPGRADE_KEY`), then falls back to `upgrade` or `upgrade.dev` in the source `package.json`. The stock templates ship with a placeholder. Use `pear touch` to create a drive if your app needs one.
 
@@ -19,7 +19,7 @@ Download the results from **Artifacts** on the workflow run. The Bare and Daemon
 
 For React Native, enable `native` for unsigned builds, `sign` for signed downloads or `publish` to submit to TestFlight and Google Play internal testing. Each option includes the preceding steps. [Set up mobile releases](RELEASING.md) before signing or publishing.
 
-For central builds of a private Electron or React Native app, add a read-only deploy key to the source repository and store its private key in the builder's Actions secrets as `PEAR_ELECTRON_SOURCE_SSH_KEY` or `PEAR_REACT_NATIVE_SOURCE_SSH_KEY`, respectively. Each key applies only to its matching `hello-pear-*` repository under the configured owner. Other repositories use the workflow token. Electron and React Native platform jobs build from the run's source archive. Use a private builder when that archive contains private source.
+For central builds of a private Electron or React Native app, add a read-only deploy key to the source repository and store its private key in the builder's Actions secrets as `PEAR_ELECTRON_SOURCE_SSH_KEY` or `PEAR_REACT_NATIVE_SOURCE_SSH_KEY`, respectively. Each key applies only to the matching `hello-pear-*` repository under the same owner as the repository where the run starts. Other repositories use the workflow token. Electron and React Native platform jobs build from the run's source archive. Use a private builder when that archive contains private source.
 
 ## Call a builder from an app
 

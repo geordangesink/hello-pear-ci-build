@@ -6,11 +6,13 @@ on:
       repository:
         description: React Native app repository (owner/name)
         type: string
+        default: holepunchto/hello-pear-react-native
       ref:
         description: Source branch, tag, or commit
         type: string
+        default: main
       upgrade-key:
-        description: Public pear:// upgrade link to embed in the app
+        description: Public pear:// link (leave blank to use the configured link or package.json)
         type: string
       native:
         description: Also build unsigned iOS and Android device releases
@@ -126,13 +128,13 @@ jobs:
     if: inputs.build_run_id == ''
     uses: ./.github/workflows/resolve-source.yml
     with:
-      repository: ${{ inputs.repository || format('{0}/hello-pear-react-native', vars.PEAR_SOURCE_OWNER || 'holepunchto') }}
-      ref: ${{ inputs.ref || vars.PEAR_SOURCE_REF || 'main' }}
+      repository: ${{ inputs.repository }}
+      ref: ${{ inputs.ref }}
       upgrade-key: ${{ inputs.upgrade-key || vars.PEAR_REACT_NATIVE_UPGRADE_KEY }}
       archive: true
     secrets:
       SOURCE_SSH_KEY: >-
-        ${{ (!inputs.repository || inputs.repository == format('{0}/hello-pear-react-native', vars.PEAR_SOURCE_OWNER || 'holepunchto'))
+        ${{ inputs.repository == format('{0}/hello-pear-react-native', github.repository_owner)
             && secrets.PEAR_REACT_NATIVE_SOURCE_SSH_KEY || '' }}
 
   build:

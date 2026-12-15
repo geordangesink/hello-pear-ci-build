@@ -44,6 +44,11 @@ jobs:
       upgrade-key: ${{ steps.upgrade.outputs.link }}
       artifact-id: ${{ steps.archive.outputs.artifact-id }}
     steps:
+      - name: Check source inputs
+        if: inputs.repository == '' || inputs.ref == ''
+        run: |
+          echo '::error::Enter the app repository (owner/name) and a branch, tag or commit.'
+          exit 1
       - uses: actions/checkout@v4
         id: checkout
         with:
