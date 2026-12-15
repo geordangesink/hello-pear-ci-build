@@ -151,7 +151,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(needs.plan.outputs.targets) }}
-    runs-on: ${{ matrix.target == 'ios' && 'macos-26' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.target == 'ios' && 'macos-26-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
       - uses: actions/download-artifact@v4
@@ -289,7 +289,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
-    runs-on: ${{ matrix.platform == 'ios' && 'macos-26' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-26-intel' || 'ubuntu-24.04' }}
     environment: release
     timeout-minutes: 30
     env:
@@ -365,7 +365,7 @@ jobs:
       fail-fast: false
       matrix:
         platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
-    runs-on: ${{ matrix.platform == 'ios' && 'macos-26' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-26-intel' || 'ubuntu-24.04' }}
     environment: release
     timeout-minutes: 30
     concurrency:
