@@ -5,13 +5,14 @@ GitHub Actions builders for apps based on the Hello Pear templates. Each workflo
 | Workflow | Platforms | Downloadable artifacts |
 | --- | --- | --- |
 | [Build Electron](.github/workflows/build-electron.yml) | Linux and macOS x64/arm64, Windows x64 | Linux AppImage, Snap and Flatpak tarball, macOS DMG, Windows portable ZIP |
-| [Build Bare](.github/workflows/build-bare.yml) | Linux, macOS and Windows x64/arm64 | Standalone binaries and a combined `bare-by-arch` deployment archive |
-| [Build Daemon](.github/workflows/build-daemon.yml) | Linux, macOS and Windows x64/arm64 | Standalone binaries and a combined `daemon-by-arch` deployment archive |
+| [Build Headless](.github/workflows/build-headless.yml) | Linux, macOS and Windows x64/arm64 | Standalone binaries and a combined `bare-by-arch` or `daemon-by-arch` deployment archive |
 | [Build Mobile](.github/workflows/build-react-native.yml) | iOS and Android | `mobile-stage` OTA payload and `mobile-source-metadata`. Optional native builds, signing and [test track submissions](RELEASING.md) |
 
 ## Run a build
 
 Open **Actions**, select a builder, then choose **Run workflow**. The form prefills `repository` with the matching `holepunchto/hello-pear-*` app and `ref` with `main`. Edit either field to build a different source.
+
+**Build Headless** defaults to `holepunchto/hello-pear-bare`. To build Daemon, set `repository` to `holepunchto/hello-pear-daemon`.
 
 Leave `upgrade-key` blank to use `upgrade` or `upgrade.dev` from the app’s `package.json`. For a stock template with a placeholder, enter the public `pear://` link from `pear touch`.
 
@@ -37,7 +38,7 @@ permissions:
 
 jobs:
   build:
-    uses: holepunchto/hello-pear-ci-build/.github/workflows/build-bare.yml@main
+    uses: holepunchto/hello-pear-ci-build/.github/workflows/build-headless.yml@main
     with:
       repository: ${{ github.repository }}
       ref: ${{ github.sha }}
