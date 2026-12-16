@@ -18,7 +18,7 @@ on:
     inputs: *inputs
     secrets:
       PEAR_ELECTRON_SOURCE_SSH_KEY:
-        description: Read-only deploy key for the configured Electron repository
+        description: Read-only deploy key for the selected Electron repository
 
 permissions:
   contents: read
@@ -38,10 +38,7 @@ jobs:
           ref: ${{ inputs.ref }}
           upgrade-key: ${{ inputs.upgrade-key }}
           archive: true
-          ssh-key: >-
-            ${{ inputs.repository == (vars.PEAR_ELECTRON_SOURCE_REPOSITORY
-                || format('{0}/hello-pear-electron', github.repository_owner))
-                && secrets.PEAR_ELECTRON_SOURCE_SSH_KEY || '' }}
+          ssh-key: ${{ secrets.PEAR_ELECTRON_SOURCE_SSH_KEY }}
 
   build:
     name: Electron / ${{ matrix.target }}

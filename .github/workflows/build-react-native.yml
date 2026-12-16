@@ -65,7 +65,7 @@ on:
       GOOGLE_SERVICE_ACCOUNT_JSON:
         required: false
       PEAR_REACT_NATIVE_SOURCE_SSH_KEY:
-        description: Read-only deploy key for the configured React Native repository
+        description: Read-only deploy key for the selected React Native repository
 
 permissions:
   contents: read
@@ -140,10 +140,7 @@ jobs:
           ref: ${{ inputs.ref }}
           upgrade-key: ${{ inputs.upgrade-key }}
           archive: true
-          ssh-key: >-
-            ${{ inputs.repository == (vars.PEAR_REACT_NATIVE_SOURCE_REPOSITORY
-                || format('{0}/hello-pear-react-native', github.repository_owner))
-                && secrets.PEAR_REACT_NATIVE_SOURCE_SSH_KEY || '' }}
+          ssh-key: ${{ secrets.PEAR_REACT_NATIVE_SOURCE_SSH_KEY }}
 
   build:
     name: Build ${{ matrix.target }}

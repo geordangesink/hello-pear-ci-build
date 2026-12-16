@@ -22,18 +22,9 @@ In **Build Mobile**, enable `native` for unsigned builds, `sign` for signed down
 
 ## Private Electron and Mobile repositories
 
-Use a private builder for private source. These workflows upload the source archive as a run artifact.
+Enter the app’s `owner/name` in `repository`. The app and builder can have different owners. Use a private builder for private source because these workflows upload a source archive as a run artifact.
 
-Add a read-only deploy key to the app repository. In the builder’s **Settings → Secrets and variables → Actions**, set the repository variable to the full `owner/name` (for example, `acme/desktop`) and store the private key as the corresponding secret.
-
-| Workflow | Repository variable | Secret |
-| --- | --- | --- |
-| Build Electron | `PEAR_ELECTRON_SOURCE_REPOSITORY` | `PEAR_ELECTRON_SOURCE_SSH_KEY` |
-| Build Mobile | `PEAR_REACT_NATIVE_SOURCE_REPOSITORY` | `PEAR_REACT_NATIVE_SOURCE_SSH_KEY` |
-
-Enter the same `owner/name` in the workflow’s `repository` field to use the key. The form defaults stay unchanged. If the variable is unset, the key applies only to `hello-pear-electron` or `hello-pear-react-native`, respectively, under the same owner as the repository where the run starts. Other repositories use the workflow token.
-
-For a reusable workflow, set the variable in the calling repository and pass the matching secret to the builder.
+If the workflow token cannot read the app, add a read-only deploy key to the app repository and store its private key in the builder’s Actions secrets as `PEAR_ELECTRON_SOURCE_SSH_KEY` or `PEAR_REACT_NATIVE_SOURCE_SSH_KEY`. For a reusable workflow, pass the matching secret from the caller. Checkout fails if neither credential grants access.
 
 ## Call a builder from an app
 

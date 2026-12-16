@@ -36,13 +36,24 @@ runs:
       run: |
         echo '::error::Enter the app repository (owner/name) and a branch, tag or commit.'
         exit 1
+    - name: Check workflow token access
+      if: inputs.ssh-key != ''
+      id: access
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ inputs.repository }}
+      run: |
+        if ! gh api --silent "repos/$REPOSITORY/branches?per_page=1" 2>/dev/null; then
+          echo "use-ssh=true" >> "$GITHUB_OUTPUT"
+        fi
     - uses: actions/checkout@v4
       id: checkout
       with:
         repository: ${{ inputs.repository }}
         ref: ${{ inputs.ref }}
         path: source
-        ssh-key: ${{ inputs.ssh-key }}
+        ssh-key: ${{ steps.access.outputs.use-ssh == 'true' && inputs.ssh-key || '' }}
         persist-credentials: false
 
     - name: Resolve update link
