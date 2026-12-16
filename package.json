@@ -1,14 +1,8 @@
 {
   "name": "hello-pear-ci-build",
   "private": true,
-  "scripts": {
-    "test": "node --test test/*.test.js"
-  },
   "dependencies": {
     "plist": "3.1.1",
     "yauzl": "3.4.0"
-  },
-  "devDependencies": {
-    "yazl": "3.3.1"
   }
 }
