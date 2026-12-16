@@ -5,8 +5,10 @@ GitHub Actions builders for apps based on the Hello Pear templates. Each workflo
 | Workflow | Platforms | Downloadable artifacts |
 | --- | --- | --- |
 | [Build Electron](.github/workflows/build-electron.yml) | Linux and macOS x64/arm64, Windows x64 | Linux AppImage, Snap and Flatpak tarball, macOS DMG, Windows portable ZIP |
-| [Build Headless](.github/workflows/build-headless.yml) | Linux, macOS and Windows x64/arm64 | Standalone binaries and a combined `bare-by-arch` or `daemon-by-arch` deployment archive |
-| [Build Mobile](.github/workflows/build-react-native.yml) | iOS and Android | `mobile-stage` OTA payload and `mobile-source-metadata`. Optional native builds, signing and [test track submissions](RELEASING.md) |
+| [Build Headless](.github/workflows/build-headless.yml) | Linux, macOS and Windows x64/arm64 | Standalone binaries and a combined `<name>-by-arch` deployment archive |
+| [Build Mobile](.github/workflows/build-react-native.yml) | iOS and Android | `<name>-stage` OTA payload and `<name>-source-metadata`. Optional native builds, signing and [test track submissions](RELEASING.md) |
+
+Artifact names start with the app repository name. For example, `acme/my-app` produces `my-app-linux-x64` and `my-app-by-arch` in **Build Headless**.
 
 ## Run a build
 

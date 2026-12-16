@@ -20,14 +20,12 @@ on:
 permissions:
   contents: read
 
-env:
-  ARTIFACT_PREFIX: ${{ endsWith(inputs.repository, '/hello-pear-daemon') && 'daemon' || 'bare' }}
-
 jobs:
   source:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      name: ${{ steps.source.outputs.name }}
       upgrade-key: ${{ steps.source.outputs.upgrade-key }}
       commit: ${{ steps.source.outputs.commit }}
     steps:
@@ -82,7 +80,7 @@ jobs:
           sfw: ${{ matrix.host != 'win32-arm64' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ARTIFACT_PREFIX }}-${{ matrix.host }}
+          name: ${{ needs.source.outputs.name }}-${{ matrix.host }}
           path: out/${{ matrix.host }}/*
           if-no-files-found: error
 
@@ -90,6 +88,8 @@ jobs:
     needs: [source, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      ARTIFACT_PREFIX: ${{ needs.source.outputs.name }}
     steps:
       - uses: actions/checkout@v4
         with:

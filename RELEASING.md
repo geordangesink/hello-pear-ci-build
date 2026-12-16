@@ -6,11 +6,11 @@ Run **Build Mobile** in the builder or **Build** in the React Native app. Use th
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Defaults                      | Build the OTA archive only.                                                                                     |
 | `native`                      | Also build an unsigned iOS archive and Android arm64 APK and AAB.                                               |
-| `sign`                        | Build and sign native apps. Download `mobile-ios` (IPA) and `mobile-android` (APK and AAB) from the run.        |
+| `sign`                        | Build and sign native apps. Download `<name>-ios` (IPA) and `<name>-android` (APK and AAB) from the run.        |
 | `publish`                     | Build, sign and submit the IPA to App Store Connect for TestFlight and the AAB to Google Play internal testing. |
 | `publish` with `build_run_id` | Submit existing signed artifacts without checking out or rebuilding the app.                                    |
 
-Select one or both platforms with `build_ios` and `build_android`. Signing and publishing each imply a native build. A fresh submission waits for all selected builds and signatures to succeed. Neither store receives a public release.
+`<name>` is the app repository name without the owner. Select one or both platforms with `build_ios` and `build_android`. Signing and publishing each imply a native build. A fresh submission waits for all selected builds and signatures to succeed. Neither store receives a public release.
 
 To review a build first, run with `sign` enabled and `publish` off. Inspect the signed artifacts and their `build-metadata.json`. Within 14 days, enable `publish` and enter the numeric ID from that successful run’s `actions/runs/<id>` URL in `build_run_id`. Choose only platforms signed in that run. The original source, update link and build numbers are preserved.
 

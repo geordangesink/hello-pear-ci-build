@@ -17,6 +17,9 @@ inputs:
     description: Read-only deploy key for the source repository
 
 outputs:
+  name:
+    description: App repository name without the owner
+    value: ${{ steps.app.outputs.name }}
   commit:
     description: Checked-out commit
     value: ${{ steps.checkout.outputs.commit }}
@@ -31,11 +34,17 @@ runs:
   using: composite
   steps:
     - name: Check source inputs
-      if: inputs.repository == '' || inputs.ref == ''
+      id: app
       shell: bash
+      env:
+        REPOSITORY: ${{ inputs.repository }}
+        REF: ${{ inputs.ref }}
       run: |
-        echo '::error::Enter the app repository (owner/name) and a branch, tag or commit.'
-        exit 1
+        if [[ ! "$REPOSITORY" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ || -z "$REF" ]]; then
+          echo '::error::Enter the app repository (owner/name) and a branch, tag or commit.'
+          exit 1
+        fi
+        echo "name=${REPOSITORY##*/}" >> "$GITHUB_OUTPUT"
     - name: Check workflow token access
       if: inputs.ssh-key != ''
       id: access
@@ -82,6 +91,6 @@ runs:
       id: archive
       uses: actions/upload-artifact@v4
       with:
-        name: source-${{ steps.checkout.outputs.commit }}-${{ github.run_attempt }}
+        name: ${{ steps.app.outputs.name }}-source-${{ steps.checkout.outputs.commit }}-${{ github.run_attempt }}
         path: ${{ runner.temp }}/source.tar
         if-no-files-found: error

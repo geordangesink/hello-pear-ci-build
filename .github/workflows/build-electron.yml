@@ -28,6 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      name: ${{ steps.source.outputs.name }}
       upgrade-key: ${{ steps.source.outputs.upgrade-key }}
       artifact-id: ${{ steps.source.outputs.artifact-id }}
     steps:
@@ -60,6 +61,8 @@ jobs:
             runner: windows-2025
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    env:
+      ARTIFACT_NAME: ${{ needs.source.outputs.name }}-${{ matrix.target }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -86,18 +89,18 @@ jobs:
           upgrade_key: ${{ needs.source.outputs.upgrade-key }}
           signed: false
           linux_appimage: '*.AppImage'
-          linux_appimage_artifact_name: electron-${{ matrix.target }}-appimage
+          linux_appimage_artifact_name: ${{ env.ARTIFACT_NAME }}-appimage
           linux_snap: '*.snap'
-          linux_snap_artifact_name: electron-${{ matrix.target }}-snap
+          linux_snap_artifact_name: ${{ env.ARTIFACT_NAME }}-snap
           linux_flatpak: '*_flatpak.tar.gz'
-          linux_flatpak_artifact_name: electron-${{ matrix.target }}-flatpak
+          linux_flatpak_artifact_name: ${{ env.ARTIFACT_NAME }}-flatpak
           macos_dmg: '*.dmg'
-          macos_dmg_artifact_name: electron-${{ matrix.target }}-dmg
+          macos_dmg_artifact_name: ${{ env.ARTIFACT_NAME }}-dmg
       - name: Upload portable Windows app
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: electron-win32-x64
+          name: ${{ env.ARTIFACT_NAME }}
           path: out/*-win32-x64/
           include-hidden-files: true
           if-no-files-found: error

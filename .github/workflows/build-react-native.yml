@@ -81,6 +81,7 @@ jobs:
       targets: ${{ steps.plan.outputs.targets }}
       builder: ${{ steps.plan.outputs.builder }}
       revision: ${{ steps.plan.outputs.revision }}
+      previous-name: ${{ steps.previous.outputs.name }}
     steps:
       - name: Select native platforms
         id: plan
@@ -112,16 +113,26 @@ jobs:
             "builder=\(.workflow_repository)", "revision=\(.workflow_sha)"
           ' <<< "$JOB" >> "$GITHUB_OUTPUT"
       - name: Verify previous run
+        id: previous
         if: inputs.build_run_id != ''
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          PLATFORMS: ${{ steps.plan.outputs.platforms }}
         run: |
           workflow=${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY/"}
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID"
+          gh api "$run" |
             jq -e --arg path "${workflow%@*}" '
               .path == $path and .event == "workflow_dispatch" and .conclusion == "success"
             ' || { echo "::error::Choose a successful manual run of this workflow."; exit 1; }
+          gh api --paginate "$run/artifacts" |
+            jq -ser --argjson platforms "$PLATFORMS" '
+              [.[].artifacts[] | select(.expired == false) | .name |
+                capture("^(?<name>[a-zA-Z0-9_.-]+)-(?<platform>ios|android)$")] |
+              select((map(.name) | unique | length) == 1 and ($platforms - map(.platform)) == []) |
+              "name=\(.[0].name)"
+            ' >> "$GITHUB_OUTPUT" || { echo "::error::Expected one signed app for the selected platforms."; exit 1; }
 
   source:
     needs: plan
@@ -129,6 +140,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      name: ${{ steps.source.outputs.name }}
       upgrade-key: ${{ steps.source.outputs.upgrade-key }}
       commit: ${{ steps.source.outputs.commit }}
       artifact-id: ${{ steps.source.outputs.artifact-id }}
@@ -199,14 +211,14 @@ jobs:
         if: matrix.target == 'updates'
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-stage
+          name: ${{ needs.source.outputs.name }}-stage
           path: ${{ runner.temp }}/mobile-stage.tar.gz
           if-no-files-found: error
       - name: Upload source metadata
         if: matrix.target == 'updates'
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-source-metadata
+          name: ${{ needs.source.outputs.name }}-source-metadata
           path: |
             ${{ runner.temp }}/source.json
             ${{ runner.temp }}/source-package.json
@@ -274,14 +286,14 @@ jobs:
         if: matrix.target != 'updates'
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-${{ matrix.target }}-unsigned
+          name: ${{ needs.source.outputs.name }}-${{ matrix.target }}-unsigned
           path: ${{ runner.temp }}/packages/
           if-no-files-found: error
           overwrite: true
 
   sign:
     name: Sign ${{ matrix.platform }}
-    needs: [plan, build]
+    needs: [plan, source, build]
     if: inputs.build_run_id == '' && (inputs.sign || inputs.publish)
     strategy:
       fail-fast: false
@@ -291,6 +303,7 @@ jobs:
     environment: release
     timeout-minutes: 30
     env:
+      ARTIFACT_NAME: ${{ needs.source.outputs.name }}-${{ matrix.platform }}
       ARTIFACT_DIR: ${{ github.workspace }}/out/unsigned-mobile-${{ matrix.platform }}
       BUILD_PLATFORM: ${{ matrix.platform }}
     steps:
@@ -317,7 +330,7 @@ jobs:
       - name: Download unsigned build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: mobile-${{ matrix.platform }}-unsigned
+          name: ${{ env.ARTIFACT_NAME }}-unsigned
           path: ${{ env.ARTIFACT_DIR }}
       - name: Extract iOS archive
         if: ${{ matrix.platform == 'ios' }}
@@ -345,7 +358,7 @@ jobs:
       - name: Upload signed build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mobile-${{ matrix.platform }}
+          name: ${{ env.ARTIFACT_NAME }}
           overwrite: true
           path: dist/${{ matrix.platform }}/
           if-no-files-found: error
@@ -353,7 +366,7 @@ jobs:
 
   submit:
     name: Publish ${{ matrix.platform }}
-    needs: [plan, sign]
+    needs: [plan, source, sign]
     if: >-
       always() && !cancelled() && inputs.publish && needs.plan.result == 'success' &&
       (inputs.build_run_id != '' || needs.sign.result == 'success')
@@ -375,7 +388,7 @@ jobs:
       - name: Download native build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: mobile-${{ matrix.platform }}
+          name: ${{ needs.plan.outputs.previous-name || needs.source.outputs.name }}-${{ matrix.platform }}
           path: ${{ runner.temp }}/${{ matrix.platform }}
           github-token: ${{ github.token }}
           run-id: ${{ env.BUILD_RUN_ID }}
