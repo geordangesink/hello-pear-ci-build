@@ -20,7 +20,20 @@ Download the results from **Artifacts** on the workflow run. The Bare and Daemon
 
 In **Build Mobile**, enable `native` for unsigned builds, `sign` for signed downloads or `publish` to submit to TestFlight and Google Play internal testing. Each option includes the preceding steps. [Set up mobile releases](RELEASING.md) before signing or publishing.
 
-For central builds of a private Electron or React Native app, add a read-only deploy key to the source repository and store its private key in the builder's Actions secrets as `PEAR_ELECTRON_SOURCE_SSH_KEY` or `PEAR_REACT_NATIVE_SOURCE_SSH_KEY`, respectively. Each key applies only to the matching `hello-pear-*` repository under the same owner as the repository where the run starts. Other repositories use the workflow token. Electron and React Native platform jobs build from the run's source archive. Use a private builder when that archive contains private source.
+## Private Electron and Mobile repositories
+
+Use a private builder for private source. These workflows upload the source archive as a run artifact.
+
+Add a read-only deploy key to the app repository. In the builder’s **Settings → Secrets and variables → Actions**, set the repository variable to the full `owner/name` (for example, `acme/desktop`) and store the private key as the corresponding secret.
+
+| Workflow | Repository variable | Secret |
+| --- | --- | --- |
+| Build Electron | `PEAR_ELECTRON_SOURCE_REPOSITORY` | `PEAR_ELECTRON_SOURCE_SSH_KEY` |
+| Build Mobile | `PEAR_REACT_NATIVE_SOURCE_REPOSITORY` | `PEAR_REACT_NATIVE_SOURCE_SSH_KEY` |
+
+Enter the same `owner/name` in the workflow’s `repository` field to use the key. The form defaults stay unchanged. If the variable is unset, the key applies only to `hello-pear-electron` or `hello-pear-react-native`, respectively, under the same owner as the repository where the run starts. Other repositories use the workflow token.
+
+For a reusable workflow, set the variable in the calling repository and pass the matching secret to the builder.
 
 ## Call a builder from an app
 
